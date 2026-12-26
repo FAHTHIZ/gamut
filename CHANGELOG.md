@@ -9,6 +9,7 @@ Platform and hardware limits are in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMIT
 
 ## [Unreleased]
 
+- Studio: the Assets grid and list build only the tiles and rows in view, so thumbnails and import-status checks are requested for what is on screen (a 600-asset test builds under 300 items a frame) (ADR-1257).
 - Studio: the Hierarchy builds only the rows in view; rows scrolled away reserve their measured height and keep their open state, so scenes with thousands of objects stay responsive (a 2000-object test builds under 200 rows a frame) (ADR-1256).
 - Studio: repeat duplicate; pressing Ctrl+D on the copies the last Duplicate made, after moving them by one offset, places the new copies that same offset further on (ADR-1255).
 - Studio: Inspector component menu > Paste Values to All N Selected pastes a copied component onto every selected object, adding it where missing, as one all-or-nothing undo step (ADR-1254).

@@ -3098,6 +3098,7 @@ void Editor::draw_inspector() {
 // ---- assets & console ---------------------------------------------------------------------------
 
 void Editor::draw_asset_item(const assets::AssetRecord& r) {
+    ++asset_items_drawn_;
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) click_asset(r, false);
     else if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) click_asset(r, true);
     if (ImGui::BeginPopupContextItem("##assetctx")) {
@@ -3217,6 +3218,7 @@ void Editor::draw_asset_item(const assets::AssetRecord& r) {
 }
 
 void Editor::draw_assets() {
+    asset_items_drawn_ = 0;
     if (!core_open_[3]) return;
     assets_focused_ = false;
     if (!ImGui::Begin(kAssetsWindow, &core_open_[3])) {
@@ -3351,8 +3353,15 @@ void Editor::draw_assets() {
             const float pad = ImGui::GetStyle().ItemSpacing.x;
             const float label_h = ImGui::GetTextLineHeightWithSpacing();
             const int columns = std::max(1, static_cast<int>((ImGui::GetContentRegionAvail().x + pad) / (cell + pad)));
-            int col = 0;
-            for (const auto& r : recs) {
+            // Only the rows of tiles in view are built (ADR-1257): thumbnails are requested for
+            // what is on screen, not for the whole project.
+            const int count = static_cast<int>(recs.size());
+            ImGuiListClipper grid_clip;
+            grid_clip.Begin((count + columns - 1) / columns);
+            while (grid_clip.Step())
+            for (int gr = grid_clip.DisplayStart; gr < grid_clip.DisplayEnd; ++gr)
+            for (int col = 0; col < columns && gr * columns + col < count; ++col) {
+                const auto& r = recs[static_cast<std::size_t>(gr * columns + col)];
                 ImGui::PushID(r.path.c_str());
                 if (col > 0) ImGui::SameLine();
                 ImGui::BeginGroup();
@@ -3368,7 +3377,6 @@ void Editor::draw_assets() {
                 ImGui::TextUnformatted(shown.c_str());
                 ImGui::EndGroup();
                 ImGui::PopID();
-                col = (col + 1) % columns;
             }
         }
         ImGui::EndChild();
@@ -3384,7 +3392,11 @@ void Editor::draw_assets() {
         if (show_status) ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthFixed, 100);
         ImGui::TableHeadersRow();
         const float row = ImGui::GetTextLineHeight() * 1.6f;
-        for (const auto& r : recs) {
+        ImGuiListClipper list_clip; // rows in view only (ADR-1257)
+        list_clip.Begin(static_cast<int>(recs.size()));
+        while (list_clip.Step())
+        for (int ri = list_clip.DisplayStart; ri < list_clip.DisplayEnd; ++ri) {
+            const auto& r = recs[static_cast<std::size_t>(ri)];
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             ImGui::PushID(r.path.c_str());

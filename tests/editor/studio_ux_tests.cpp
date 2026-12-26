@@ -7848,6 +7848,23 @@ TEST_CASE("studio hierarchy: rows scrolled out of view are not built (ADR-1256)"
     CHECK(ed.hierarchy_rows_drawn() < 200);
 }
 
+TEST_CASE("studio: the Assets panel builds only the tiles and rows in view (ADR-1257)") {
+    GAMUT_REQUIRE_GPU_OR_SKIP();
+    Studio h;
+    REQUIRE(h.init());
+    REQUIRE(h.ed->create_project(h.dir / "ManyAssets", "ManyAssets", "empty").ok());
+    const sfs::path dir = h.dir / "ManyAssets" / "assets" / "scripts";
+    sfs::create_directories(dir);
+    for (int i = 0; i < 600; ++i) std::ofstream(dir / ("s" + std::to_string(i) + ".luau")) << "return {}\n";
+    REQUIRE(h.ed->reimport_assets().ok());
+    REQUIRE(h.ed->wait_for_imports());
+    REQUIRE(h.ed->assets()->records().size() >= 600);
+    h.ed->show_panel(editor::Panel::Assets);
+    h.frames(3);
+    CHECK(h.ed->asset_items_drawn() > 0);
+    CHECK(h.ed->asset_items_drawn() < 300);
+}
+
 TEST_CASE("studio: each project remembers its own panels and docking (ADR-1211)") {
     GAMUT_REQUIRE_GPU_OR_SKIP();
     Studio h;

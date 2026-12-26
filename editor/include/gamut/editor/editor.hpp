@@ -2710,6 +2710,8 @@ public:
     // Assets panel layout: list rows with small thumbnails, or a grid of `size`-pixel tiles.
     void set_asset_view(bool grid, float size) noexcept;
     [[nodiscard]] bool asset_grid() const noexcept { return asset_grid_; }
+    // Asset tiles or rows the last Assets frame built (ADR-1257): only those in view.
+    [[nodiscard]] std::size_t asset_items_drawn() const noexcept { return asset_items_drawn_; }
     [[nodiscard]] float asset_tile_size() const noexcept { return asset_tile_size_; }
     // Assets panel filters: search text (file name or folder, any case), one asset kind (nullopt: all)
     // and a folder ("" = every folder, "models" = models/ and below).
@@ -3375,6 +3377,7 @@ private:
     std::uint64_t material_revision_{0}; // bumped by save_material: the preview re-renders
     [[nodiscard]] Status render_material_preview(rhi::CommandBuffer& cmd);
     void draw_material_preview();
+    std::size_t asset_items_drawn_{0}; // ADR-1257
     bool asset_grid_{true}; // thumbnail tiles by default, like Unreal's Content Browser
     std::string asset_search_, asset_folder_;
     std::optional<assets::AssetKind> asset_kind_filter_;

@@ -12531,3 +12531,9 @@ All of them work in world space through each object's parent, and are also in th
 **Decision:** `draw_hierarchy_node` measures a real row's height. When a later row's rectangle is not visible (`ImGui::IsRectVisible`) it reserves that height with a Dummy, reads the branch's open state from ImGui storage under the same ID the tree node uses (applying search or reveal forced-open), and if open walks its children with `TreePush`/`TreePop` so their IDs and indentation match. The row that the selection scrolls to is always built. `hierarchy_rows_drawn()` reports how many rows were built in full.
 **Consequences:** Off-screen rows still cost a tree walk (a few lookups each), so the work is linear in expanded rows but tiny per row; collapsed branches are skipped entirely, as before. The test checks under 200 built rows for a 2000-object scene; no frame-time figure is claimed.
 
+### ADR-1257: Clip the Assets grid and list
+**Status:** Accepted
+**Context:** The Assets panel built every tile or row each frame. Each one asks the thumbnail cache for its picture (queuing a render when missing), checks import status and submits a selectable, drag source and context menu, so a project with thousands of files paid for all of them every frame and queued thumbnails for assets nobody was looking at.
+**Decision:** The list view runs its table rows through `ImGuiListClipper`; the grid view clips whole rows of tiles (`ceil(count / columns)` rows). `asset_items_drawn()` reports how many items the last frame built.
+**Consequences:** Thumbnails are now requested in scroll order as the user browses. A context menu opened on an item that is then scrolled away closes. The test checks under 300 built items for 600 assets; no frame-time figure is claimed.
+
