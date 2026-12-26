@@ -12555,3 +12555,9 @@ All of them work in world space through each object's parent, and are also in th
 **Decision:** `next_copy_name(name, taken)` increments a trailing number keeping its zero padding ("Crate_01" to "Crate_02", "Crate_09" to "Crate_10"), increments a Unity-style "(n)", and otherwise appends " (1)", skipping candidates a sibling already uses. Editor Duplicate (Ctrl+D, Alt-drag, menus) renames each copy root this way; children keep their names, which are unique within each copy.
 **Consequences:** Paste keeps the copied names. Names are unique among siblings, not scene-wide. Numbers of ten or more digits are treated as part of the name.
 
+### ADR-1261: Inline rename in the Hierarchy
+**Status:** Accepted
+**Context:** Renaming one object meant moving to the Inspector's name field; F2 opened Help everywhere except Assets and the Script Editor. Unity, Unreal, Godot and every file manager rename in place on F2.
+**Decision:** With the Hierarchy focused in edit mode, F2 starts `begin_inline_rename` on a single selection (several selected: the batch Rename Selected dialog, ADR-1242). The row draws an auto-selected text field over its label. Enter, or the field losing focus, runs `commit_inline_rename`: trimmed, ignored when empty, applied with `rename()` as one undo step that marks prefab overrides. Escape cancels. Elsewhere F2 still opens Help.
+**Consequences:** No slow double-click rename: double-click keeps framing the object. A rename started on a row that is then scrolled out of view commits or cancels when the row is next drawn.
+

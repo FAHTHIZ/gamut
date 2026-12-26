@@ -7945,6 +7945,41 @@ TEST_CASE("editor: duplicate names count up and stay unique among siblings (ADR-
     CHECK(editor::next_copy_name("Lamp", taken) == "Lamp (2)");
 }
 
+TEST_CASE("studio: inline rename in the Hierarchy commits one undo step (ADR-1261)") {
+    GAMUT_REQUIRE_GPU_OR_SKIP();
+    Studio h;
+    REQUIRE(h.init());
+    REQUIRE(h.ed->create_project(h.dir / "InlineRename", "InlineRename", "empty").ok());
+    h.frames(2);
+    auto& ed = *h.ed;
+    scene::Scene& s = ed.edit_scene();
+    const scene::Entity e = ed.create_entity(editor::Primitive::Cube);
+    const std::string old = s.world().get<scene::Name>(e)->value;
+    ed.select(e, false);
+    ed.begin_inline_rename(e);
+    REQUIRE(ed.inline_renaming());
+    CHECK(ed.inline_rename_text() == old);
+    h.frames(2); // the row draws a text field
+    ed.inline_rename_text() = "  Door  ";
+    const std::size_t depth = ed.undo_stack().size();
+    ed.commit_inline_rename();
+    CHECK_FALSE(ed.inline_renaming());
+    CHECK(s.world().get<scene::Name>(e)->value == "Door"); // trimmed
+    CHECK(ed.undo_stack().size() == depth + 1);
+    // Escape cancels; an empty name changes nothing.
+    ed.begin_inline_rename(e);
+    ed.inline_rename_text() = "Nope";
+    ed.cancel_inline_rename();
+    CHECK(s.world().get<scene::Name>(e)->value == "Door");
+    ed.begin_inline_rename(e);
+    ed.inline_rename_text() = "   ";
+    ed.commit_inline_rename();
+    CHECK(s.world().get<scene::Name>(e)->value == "Door");
+    CHECK(ed.undo_stack().size() == depth + 1);
+    ed.undo();
+    CHECK(s.world().get<scene::Name>(s.find(ed.selection()[0]))->value == old);
+}
+
 TEST_CASE("studio: each project remembers its own panels and docking (ADR-1211)") {
     GAMUT_REQUIRE_GPU_OR_SKIP();
     Studio h;

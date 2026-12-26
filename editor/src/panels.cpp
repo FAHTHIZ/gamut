@@ -1930,6 +1930,20 @@ void Editor::draw_hierarchy_node(Entity e, int depth) {
         kit::draw_icon(ImGui::GetWindowDrawList(), icon, ImVec2(x + inset, y + inset), icon_size - 2 * inset,
                        ImGui::GetColorU32(icon_tint));
     }
+    if (inline_rename_id_ == id) {
+        // Inline rename (ADR-1261): a text field over the label.
+        const ImVec2 saved = ImGui::GetCursorScreenPos();
+        const ImVec2 r0 = ImGui::GetItemRectMin(), r1 = ImGui::GetItemRectMax();
+        const float lx = r0.x + ImGui::GetTreeNodeToLabelSpacing() + icon_size + ui::tokens::kSpace2;
+        ImGui::SetCursorScreenPos(ImVec2(lx, r0.y));
+        ImGui::SetNextItemWidth(std::max(60.0f, r1.x - lx - 2.0f * icon_size));
+        if (inline_rename_frames_++ == 0) ImGui::SetKeyboardFocusHere();
+        const bool enter = ImGui::InputText("##inline_rename", &inline_rename_buf_,
+                                            ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+        if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape)) cancel_inline_rename();
+        else if (enter || (inline_rename_frames_ > 2 && ImGui::IsItemDeactivated())) commit_inline_rename();
+        ImGui::SetCursorScreenPos(saved);
+    }
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !ImGui::IsItemToggledOpen()) {
         if (ImGui::GetIO().KeyShift) select_range(e);
         else select(e, ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeySuper);
@@ -3880,7 +3894,12 @@ void Editor::handle_shortcuts() {
     if (shortcut_pressed(ShortcutAction::ZoomReset)) step_ui_scale(0);
     // F2 renames the focused asset while the Assets panel has focus (as in Unity, Unreal and
     // Godot), renames a symbol in the Script Editor (ADR-1149); elsewhere it opens Help.
-    if (!assets_focused_ && !script_editor_focused_ && shortcut_pressed(ShortcutAction::Help)) open_help();
+    // In the Hierarchy, F2 renames the selection in place (one object) or in the batch dialog.
+    const bool hierarchy_rename = hierarchy_focused_ && editing && !selection_.empty();
+    if (hierarchy_rename && shortcut_pressed(ShortcutAction::Help)) {
+        if (selection_.size() == 1) begin_inline_rename(active_scene().find(selection_.front()));
+        else rename_popup_ = true;
+    } else if (!assets_focused_ && !script_editor_focused_ && shortcut_pressed(ShortcutAction::Help)) open_help();
     if (shortcut_pressed(ShortcutAction::PlayStop)) {
         if (editing) play();
         else stop();

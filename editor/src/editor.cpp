@@ -23,6 +23,7 @@
 #include "gamut/traffic/traffic.hpp"
 
 #include <algorithm>
+#include <utility>
 #include <thread>
 #include <iterator>
 #include <cctype>
@@ -962,6 +963,25 @@ void Editor::rename(Entity e, std::string name) {
     n->value = std::move(name);
     mark_prefab_overrides(e, before);
     record_edit("Rename", std::move(before));
+}
+
+void Editor::begin_inline_rename(Entity e) {
+    Scene& s = active_scene();
+    const Name* n = s.world().alive(e) ? s.world().get<Name>(e) : nullptr;
+    if (!n) return;
+    inline_rename_id_ = s.uuid(e);
+    inline_rename_buf_ = n->value;
+    inline_rename_frames_ = 0;
+}
+
+void Editor::commit_inline_rename() {
+    const Uuid id = std::exchange(inline_rename_id_, Uuid{});
+    if (id.is_nil()) return;
+    std::string name = inline_rename_buf_;
+    while (!name.empty() && (name.back() == ' ' || name.back() == '\t')) name.pop_back();
+    while (!name.empty() && (name.front() == ' ' || name.front() == '\t')) name.erase(name.begin());
+    if (name.empty()) return; // an empty name is not a rename
+    if (const Entity e = active_scene().find(id); !e.is_null()) rename(e, std::move(name));
 }
 
 Entity Editor::instantiate_asset(const Uuid& asset) {

@@ -991,6 +991,14 @@ public:
     scene::Entity group_selected();
     bool reparent(scene::Entity e, scene::Entity new_parent, scene::Entity before = scene::kNullEntity);
     void rename(scene::Entity e, std::string name);
+    // Inline rename in the Hierarchy (ADR-1261): F2 with one object selected and the Hierarchy
+    // focused turns its row into a text field (several selected: the batch Rename dialog). Enter
+    // or clicking away commits as one "Rename" undo step; Escape cancels.
+    void begin_inline_rename(scene::Entity e);
+    [[nodiscard]] bool inline_renaming() const noexcept { return !inline_rename_id_.is_nil(); }
+    [[nodiscard]] std::string& inline_rename_text() noexcept { return inline_rename_buf_; }
+    void commit_inline_rename();
+    void cancel_inline_rename() noexcept { inline_rename_id_ = {}; }
     // Batch rename (ADR-1242; Blender's Ctrl+F2, Unreal's Bulk Rename): renames every selected entity
     // in hierarchy order as one undo step. Each old name first has `find` replaced by `replace`
     // (every occurrence, case-sensitive; empty `find` skips it), then `pattern` builds the new name:
@@ -3303,6 +3311,9 @@ private:
     bool hierarchy_scroll_{false};
     int hierarchy_open_add_{0}, add_component_open_{0};
     std::size_t hierarchy_rows_{0}, hierarchy_matches_{0};
+    Uuid inline_rename_id_;          // ADR-1261
+    std::string inline_rename_buf_;
+    int inline_rename_frames_{0};
     std::size_t hierarchy_rows_drawn_{0}; // ADR-1256: rows built in full (the rest are scrolled away)
     float hierarchy_row_h_{0};            // measured row height, 0 until the first row is drawn
     void draw_inspector();
