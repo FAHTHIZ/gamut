@@ -132,6 +132,8 @@ std::vector<EditorCommand> Editor::commands() {
     add("View: Frame All", shortcuts_.label(ShortcutAction::FrameAll), true, [this] { (void)frame_all(); });
     add("Edit: Previous Selection", shortcuts_.label(ShortcutAction::SelectionBack), can_step_selection_history(false), [this] { (void)selection_history_step(false); });
     add("Edit: Next Selection", shortcuts_.label(ShortcutAction::SelectionForward), can_step_selection_history(true), [this] { (void)selection_history_step(true); });
+    add("Assets: Show Selected Object's Asset", "", !selection_.empty() && !entity_source_asset(active_scene().find(selection_.back())).is_nil(),
+        [this] { (void)show_asset_in_assets(entity_source_asset(active_scene().find(selection_.back()))); });
     add("Edit: Select Parent", shortcuts_.label(ShortcutAction::SelectParent), !selection_.empty() && play_state_ == PlayState::Editing, [this] { (void)select_parent(); });
     add("Edit: Select Children", shortcuts_.label(ShortcutAction::SelectChildren), !selection_.empty() && play_state_ == PlayState::Editing, [this] { (void)select_children(); });
     add("Edit: Select Whole Hierarchy", "", !selection_.empty() && play_state_ == PlayState::Editing, [this] { (void)select_children(true); });

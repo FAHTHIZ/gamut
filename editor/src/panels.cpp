@@ -1995,6 +1995,9 @@ void Editor::draw_hierarchy_node(Entity e, int depth) {
             (void)select_similar();
         if (ImGui::MenuItem("Hide Unselected", shortcuts_.label(ShortcutAction::HideUnselected).c_str(), false, editing_now))
             (void)hide_unselected();
+        if (const Uuid src = entity_source_asset(e); ImGui::MenuItem("Show Asset in Assets", nullptr, false, !src.is_nil()))
+            (void)show_asset_in_assets(src);
+        kit::tooltip("Find the prefab, model, sprite, script or sound this object uses in the Assets panel");
         ImGui::Separator();
         if (ImGui::MenuItem("Create Prefab", nullptr, false, play_state_ == PlayState::Editing)) {
             if (auto r = create_prefab(e); !r) notify("Create prefab failed: " + r.error().message, true);
@@ -3379,12 +3382,20 @@ void Editor::draw_assets() {
             const int count = static_cast<int>(recs.size());
             ImGuiListClipper grid_clip;
             grid_clip.Begin((count + columns - 1) / columns);
+            int scroll_index = -1; // Show Asset in Assets (ADR-1262)
+            for (int i = 0; !asset_scroll_to_.is_nil() && i < count; ++i)
+                if (recs[static_cast<std::size_t>(i)].uuid == asset_scroll_to_) scroll_index = i;
+            if (scroll_index >= 0) grid_clip.IncludeItemByIndex(scroll_index / columns);
             while (grid_clip.Step())
             for (int gr = grid_clip.DisplayStart; gr < grid_clip.DisplayEnd; ++gr)
             for (int col = 0; col < columns && gr * columns + col < count; ++col) {
                 const auto& r = recs[static_cast<std::size_t>(gr * columns + col)];
                 ImGui::PushID(r.path.c_str());
                 if (col > 0) ImGui::SameLine();
+                if (gr * columns + col == scroll_index) {
+                    ImGui::SetScrollHereY(0.4f);
+                    asset_scroll_to_ = {};
+                }
                 ImGui::BeginGroup();
                 const ImVec2 p0 = ImGui::GetCursorPos();
                 ImGui::Selectable("##tile", asset_selected(r.uuid), ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_AllowOverlap,
@@ -3415,10 +3426,18 @@ void Editor::draw_assets() {
         const float row = ImGui::GetTextLineHeight() * 1.6f;
         ImGuiListClipper list_clip; // rows in view only (ADR-1257)
         list_clip.Begin(static_cast<int>(recs.size()));
+        int scroll_index = -1; // Show Asset in Assets (ADR-1262)
+        for (std::size_t i = 0; !asset_scroll_to_.is_nil() && i < recs.size(); ++i)
+            if (recs[i].uuid == asset_scroll_to_) scroll_index = static_cast<int>(i);
+        if (scroll_index >= 0) list_clip.IncludeItemByIndex(scroll_index);
         while (list_clip.Step())
         for (int ri = list_clip.DisplayStart; ri < list_clip.DisplayEnd; ++ri) {
             const auto& r = recs[static_cast<std::size_t>(ri)];
             ImGui::TableNextRow();
+            if (ri == scroll_index) {
+                ImGui::SetScrollHereY(0.4f);
+                asset_scroll_to_ = {};
+            }
             ImGui::TableNextColumn();
             ImGui::PushID(r.path.c_str());
             ImGui::Selectable("##row", asset_selected(r.uuid),

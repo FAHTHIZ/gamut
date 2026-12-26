@@ -7980,6 +7980,38 @@ TEST_CASE("studio: inline rename in the Hierarchy commits one undo step (ADR-126
     CHECK(s.world().get<scene::Name>(s.find(ed.selection()[0]))->value == old);
 }
 
+TEST_CASE("studio: Show Asset in Assets finds an object's asset through filters (ADR-1262)") {
+    GAMUT_REQUIRE_GPU_OR_SKIP();
+    Studio h;
+    REQUIRE(h.init());
+    REQUIRE(h.ed->create_project(h.dir / "ShowAsset", "ShowAsset", "empty").ok());
+    const sfs::path dir = h.dir / "ShowAsset" / "assets" / "scripts" / "ai";
+    sfs::create_directories(dir);
+    for (int i = 0; i < 300; ++i) std::ofstream(dir / ("b" + std::to_string(i) + ".luau")) << "return {}\n";
+    REQUIRE(h.ed->reimport_assets().ok());
+    REQUIRE(h.ed->wait_for_imports());
+    auto& ed = *h.ed;
+    const assets::AssetRecord* rec = ed.assets()->find_path("scripts/ai/b299.luau");
+    REQUIRE(rec);
+    const Uuid want = rec->uuid;
+    scene::Scene& s = ed.edit_scene();
+    const scene::Entity e = ed.create_entity(editor::Primitive::Cube);
+    const scene::Entity bare = ed.create_entity(editor::Primitive::Empty);
+    s.world().add<script::ScriptComponent>(e, script::ScriptComponent{"scripts/ai/b299.luau"});
+    CHECK(ed.entity_source_asset(bare).is_nil());
+    CHECK(ed.entity_source_asset(e).is_nil() == false); // the cube's built-in mesh has no asset: the script wins
+    CHECK(ed.entity_source_asset(e) == want);
+    ed.set_asset_folder("textures");
+    ed.show_panel(editor::Panel::Assets);
+    h.frames(2);
+    REQUIRE(ed.show_asset_in_assets(want));
+    CHECK(ed.asset_folder() == "scripts/ai");
+    CHECK(ed.focused_asset() == want);
+    CHECK(ed.asset_selected(want));
+    h.frames(3); // scrolled to and drawn
+    CHECK_FALSE(ed.show_asset_in_assets(Uuid::generate()));
+}
+
 TEST_CASE("studio: each project remembers its own panels and docking (ADR-1211)") {
     GAMUT_REQUIRE_GPU_OR_SKIP();
     Studio h;

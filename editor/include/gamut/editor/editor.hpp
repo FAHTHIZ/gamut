@@ -3092,6 +3092,12 @@ public:
     // The asset last clicked in the Assets panel (F2 renames it, Delete trashes it).
     [[nodiscard]] const Uuid& focused_asset() const noexcept { return asset_focus_; }
     void focus_asset(const Uuid& asset) noexcept { asset_focus_ = asset; }
+    // Show Asset in Assets (ADR-1262): opens the Assets panel, clears a search, type or folder
+    // filter that hides the asset, selects it and scrolls it into view. False when unknown.
+    bool show_asset_in_assets(const Uuid& asset);
+    // The asset an object is made from, for Show Asset: its prefab, mesh model, sprite texture,
+    // script or sound, in that order. Nil when it has none.
+    [[nodiscard]] Uuid entity_source_asset(scene::Entity e);
     // Multi-selection in the Assets panel (ADR-0589). Replace = plain click, Toggle = Ctrl/Cmd+click,
     // Range = Shift+click from the last plainly clicked or toggled asset through `asset`, in
     // `visible` order (the panel passes the rows it shows). The focused asset is always selected.
@@ -4004,6 +4010,7 @@ private:
     bool confirm_empty_trash_{false};
     Uuid asset_focus_;
     std::vector<Uuid> asset_selection_; // ADR-0589; ignored unless it contains asset_focus_
+    Uuid asset_scroll_to_;              // ADR-1262: scrolled into view on the next Assets frame
     Uuid asset_anchor_;                 // start of Shift+click ranges
     std::vector<Uuid> asset_range_;     // what the last Shift+click added (replaced by the next one)
     void draw_delete_assets_dialog();

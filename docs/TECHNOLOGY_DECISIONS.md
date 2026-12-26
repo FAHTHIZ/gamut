@@ -12561,3 +12561,13 @@ All of them work in world space through each object's parent, and are also in th
 **Decision:** With the Hierarchy focused in edit mode, F2 starts `begin_inline_rename` on a single selection (several selected: the batch Rename Selected dialog, ADR-1242). The row draws an auto-selected text field over its label. Enter, or the field losing focus, runs `commit_inline_rename`: trimmed, ignored when empty, applied with `rename()` as one undo step that marks prefab overrides. Escape cancels. Elsewhere F2 still opens Help.
 **Consequences:** No slow double-click rename: double-click keeps framing the object. A rename started on a row that is then scrolled out of view commits or cancels when the row is next drawn.
 
+### ADR-1262: Show Asset in Assets
+
+**Status:** Accepted
+
+**Context:** Finding the prefab, model, texture, script or sound an object in the scene uses meant guessing its folder in the Assets panel and scrolling through it. A search, type filter or other folder could also hide the asset. Unity's "ping" and Unreal's "Browse to Asset" solve this in one click.
+
+**Decision:** `Editor::entity_source_asset(e)` returns the object's source asset. It checks the prefab instance first, then the mesh renderer's asset, the sprite texture, the script and the audio clip (the last two are path lookups through `AssetDatabase::find_path`). `Editor::show_asset_in_assets(uuid)` opens the Assets panel. If the asset would be hidden, it clears the search and type filter and switches to the asset's own folder. It then focuses and selects the asset and sets a one-shot scroll target. Both the grid and list clippers (ADR-1257) force that row with `ImGuiListClipper::IncludeItemByIndex` and call `SetScrollHereY`, so the asset appears even when it is far below the visible rows. The Hierarchy context menu gains "Show Asset in Assets" (disabled when the object has no asset), and the command palette gains "Assets: Show Selected Object's Asset".
+
+**Consequences:** The asset is revealed in one click. Filters the user set are cleared only when they would hide the asset. Objects with several assets show the first one in the order above. Pick a specific component's asset from its Inspector field instead.
+

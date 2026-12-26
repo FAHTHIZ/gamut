@@ -81,6 +81,40 @@ const char* Editor::asset_kind_label(assets::AssetKind kind) noexcept {
     }
 }
 
+bool Editor::show_asset_in_assets(const Uuid& asset) {
+    const assets::AssetRecord* r = db_ ? db_->find(asset) : nullptr;
+    if (!r) return false;
+    show_panel(Panel::Assets);
+    if (!asset_visible(*r)) {
+        asset_search_.clear();
+        asset_kind_filter_.reset();
+        asset_folder_ = folder_of(r->path); // its own folder, as in Unity's ping
+        if (!asset_visible(*r)) asset_folder_.clear();
+    }
+    asset_focus_ = asset;
+    asset_selection_ = {asset};
+    asset_scroll_to_ = asset;
+    return true;
+}
+
+Uuid Editor::entity_source_asset(scene::Entity e) {
+    scene::Scene& s = active_scene();
+    const auto& w = s.world();
+    if (!w.alive(e)) return {};
+    if (const auto* pi = w.get<scene::PrefabInstance>(e); pi && !pi->prefab.is_nil()) return pi->prefab;
+    if (const auto* mr = w.get<scene::MeshRendererComponent>(e); mr && !mr->mesh_asset.is_nil()) return mr->mesh_asset;
+    if (const auto* sp = w.get<scene::SpriteComponent>(e); sp && !sp->texture_asset.is_nil()) return sp->texture_asset;
+    const auto by_path = [&](const std::string& path) -> Uuid {
+        const assets::AssetRecord* r = db_ && !path.empty() ? db_->find_path(path) : nullptr;
+        return r ? r->uuid : Uuid{};
+    };
+    if (const auto* sc = w.get<script::ScriptComponent>(e))
+        if (const Uuid u = by_path(sc->script); !u.is_nil()) return u;
+    if (const auto* au = w.get<audio::AudioSourceComponent>(e))
+        if (const Uuid u = by_path(au->clip); !u.is_nil()) return u;
+    return {};
+}
+
 bool Editor::asset_visible(const assets::AssetRecord& r) const {
     if (asset_kind_filter_ && r.kind != *asset_kind_filter_) return false;
     if (!in_folder(r.path, asset_folder_)) return false;
