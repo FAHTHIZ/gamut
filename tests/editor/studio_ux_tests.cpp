@@ -8012,6 +8012,30 @@ TEST_CASE("studio: Show Asset in Assets finds an object's asset through filters 
     CHECK_FALSE(ed.show_asset_in_assets(Uuid::generate()));
 }
 
+TEST_CASE("studio: Ctrl+L locks and unlocks the selection in Studio (ADR-1263)") {
+    GAMUT_REQUIRE_GPU_OR_SKIP();
+    Studio h;
+    REQUIRE(h.init());
+    REQUIRE(h.ed->create_project(h.dir / "LockSel", "LockSel", "empty").ok());
+    h.frames(2);
+    auto& ed = *h.ed;
+    const scene::Entity a = ed.create_entity(editor::Primitive::Cube);
+    const scene::Entity b = ed.create_entity(editor::Primitive::Cube);
+    ed.clear_selection(); // new objects are selected
+    CHECK(ed.toggle_lock_selected() == 0);
+    ed.select(a);
+    CHECK(ed.toggle_lock_selected() == 1);
+    CHECK(ed.editor_locked_self(a));
+    ed.select(a);
+    ed.select(b, true);
+    CHECK(ed.toggle_lock_selected() == 1); // not all locked: locks b too
+    CHECK(ed.editor_locked_self(b));
+    CHECK(ed.toggle_lock_selected() == 2); // all locked: unlocks both
+    CHECK_FALSE(ed.editor_locked_self(a));
+    CHECK_FALSE(ed.editor_locked_self(b));
+    CHECK(ed.shortcuts().label(editor::ShortcutAction::ToggleLockSelected) == "Ctrl+L");
+}
+
 TEST_CASE("studio: each project remembers its own panels and docking (ADR-1211)") {
     GAMUT_REQUIRE_GPU_OR_SKIP();
     Studio h;

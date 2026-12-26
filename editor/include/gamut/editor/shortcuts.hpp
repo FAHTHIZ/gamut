@@ -57,6 +57,7 @@ enum class ShortcutAction : std::uint8_t {
     FrameAll, // ADR-1250
     SelectionBack, // ADR-1253
     SelectionForward,
+    ToggleLockSelected, // ADR-1263
     Count
 };
 

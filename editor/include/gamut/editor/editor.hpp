@@ -1734,6 +1734,9 @@ public:
     // selection is shown if it was hidden. Alt+H shows all again. Returns how many entities it hid.
     std::size_t hide_unselected();
     void unlock_all_editor_locked();
+    // Ctrl+L (ADR-1263): locks the selection in Studio so viewport clicks and box select pass
+    // through it, or unlocks it when all of it is locked already. Returns how many changed.
+    std::size_t toggle_lock_selected();
     [[nodiscard]] std::vector<int> camera_bookmark_slots() const;
     // Selection sets (ADR-1243): slots 1..9 per scene in .gamut/selection_sets.json, by UUID.
     // Alt+Shift+N stores (an empty selection clears the slot), Alt+N selects; recall returns how many

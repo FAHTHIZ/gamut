@@ -47,6 +47,7 @@ constexpr ShortcutInfo kShortcuts[] = {
     {ShortcutAction::FrameAll, "frame_all", "Frame everything", "View", "Home", ""},
     {ShortcutAction::SelectionBack, "selection_back", "Previous selection", "Edit", "Alt+Left", ""},
     {ShortcutAction::SelectionForward, "selection_forward", "Next selection", "Edit", "Alt+Right", ""},
+    {ShortcutAction::ToggleLockSelected, "toggle_lock_selected", "Lock / unlock selected", "View", "Ctrl+L", ""},
 };
 static_assert(std::size(kShortcuts) == static_cast<std::size_t>(ShortcutAction::Count));
 

@@ -10,6 +10,7 @@
 #include "gamut/gameplay/gameplay.hpp"
 #include "gamut/gameplay/water.hpp"
 
+#include <format>
 #include <algorithm>
 #include <filesystem>
 #include <string>
@@ -152,6 +153,25 @@ void Editor::toggle_hide_selected() {
         save_scene_visibility();
         notify(all_hidden ? "Shown in Studio" : "Hidden in Studio only (Alt+H shows all)");
     }
+}
+
+std::size_t Editor::toggle_lock_selected() {
+    sync_scene_visibility();
+    prune_selection();
+    Scene& s = active_scene();
+    bool all_locked = !selection_.empty();
+    for (const Uuid& id : selection_) all_locked = all_locked && editor_locked_.contains(id);
+    std::size_t changed = 0;
+    for (const Uuid& id : selection_) {
+        if (s.find(id).is_null()) continue;
+        changed += all_locked ? editor_locked_.erase(id) : (editor_locked_.insert(id).second ? 1 : 0);
+    }
+    if (changed > 0) {
+        save_scene_visibility();
+        notify(all_locked ? std::format("Unlocked {}", changed)
+                          : std::format("Locked {} in Studio: viewport clicks pass through (Ctrl+L unlocks)", changed));
+    }
+    return changed;
 }
 
 std::size_t Editor::hide_unselected() {

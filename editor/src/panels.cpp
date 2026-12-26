@@ -999,6 +999,10 @@ void Editor::draw_menu_bar() {
         if (ImGui::MenuItem("Hide Unselected", shortcuts_.label(ShortcutAction::HideUnselected).c_str(), false, editing && !selection_.empty())) (void)hide_unselected();
         kit::tooltip("Work on the selection alone: hide everything else in Studio only (the game is not changed)");
         if (ImGui::MenuItem("Show All Hidden", shortcuts_.label(ShortcutAction::ShowAllHidden).c_str(), false, editing)) show_all_editor_hidden();
+        if (ImGui::MenuItem("Lock / Unlock Selected", shortcuts_.label(ShortcutAction::ToggleLockSelected).c_str(), false,
+                            editing && !selection_.empty()))
+            (void)toggle_lock_selected();
+        kit::tooltip("Locked objects stay selectable in the Hierarchy but viewport clicks and box select skip them");
         if (ImGui::MenuItem("Unlock All", nullptr, false, editing)) unlock_all_editor_locked();
         if (ImGui::BeginMenu("Camera Bookmarks", project_.has_value())) {
             const std::vector<int> used = camera_bookmark_slots();
@@ -3953,6 +3957,9 @@ void Editor::handle_shortcuts() {
     if (!mouse_nav && editing && !selection_.empty() && shortcut_pressed(ShortcutAction::RenameSelected)) rename_popup_ = true;
     if (!mouse_nav && editing && shortcut_pressed(ShortcutAction::ShowAllHidden)) show_all_editor_hidden();
     if (!mouse_nav && editing && shortcut_pressed(ShortcutAction::HideSelected)) toggle_hide_selected();
+    if (!mouse_nav && editing && (viewport_focused_ || hierarchy_focused_) && !selection_.empty() &&
+        shortcut_pressed(ShortcutAction::ToggleLockSelected))
+        (void)toggle_lock_selected();
     if (!mouse_nav && editing && !selection_.empty() && shortcut_pressed(ShortcutAction::HideUnselected)) (void)hide_unselected();
     // Panels with their own Ctrl+A (curves, sequencer, assets, text) keep it: only here or the viewport.
     if (!mouse_nav && editing && (viewport_focused_ || hierarchy_focused_)) {

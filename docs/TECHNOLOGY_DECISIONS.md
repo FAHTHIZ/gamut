@@ -12571,3 +12571,13 @@ All of them work in world space through each object's parent, and are also in th
 
 **Consequences:** The asset is revealed in one click. Filters the user set are cleared only when they would hide the asset. Objects with several assets show the first one in the order above. Pick a specific component's asset from its Inspector field instead.
 
+### ADR-1263: Lock / Unlock Selected (Ctrl+L)
+
+**Status:** Accepted
+
+**Context:** Studio could lock objects so viewport clicks and box select pass through them, which is useful for floors, terrain and large set pieces. Each lock took a click on a Hierarchy icon, though, and there was no key or menu command that worked on the whole selection.
+
+**Decision:** `Editor::toggle_lock_selected()` locks every selected object. When all of them are already locked, it unlocks them, mirroring H for hide. It returns how many changed and saves the lock to `.gamut/scene_visibility.json` as before. It is bound to the rebindable `ToggleLockSelected` shortcut, Ctrl+L by default (the 39th global command), and works when the viewport or Hierarchy is focused. It is also available as View > Lock / Unlock Selected and in the command palette.
+
+**Consequences:** Large background objects can be locked in one key press and stay selectable from the Hierarchy. The editor presets (Blender, Unity, Unreal, Godot) do not map this command.
+
