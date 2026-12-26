@@ -800,6 +800,43 @@ void Editor::delete_selected() {
     selection_.clear();
 }
 
+std::string next_copy_name(std::string_view name, const std::function<bool(std::string_view)>& taken) {
+    // "Crate_01" -> "Crate_02" (digits keep their width), "Lamp (1)" -> "Lamp (2)", else "Lamp (1)".
+    std::string stem(name), suffix;
+    long long n = 0;
+    std::size_t width = 0;
+    bool paren = false;
+    if (name.size() >= 3 && name.back() == ')') {
+        const std::size_t open = name.rfind('(');
+        const std::string_view digits = open == std::string_view::npos ? std::string_view{} : name.substr(open + 1, name.size() - open - 2);
+        if (!digits.empty() && digits.size() < 10 && std::ranges::all_of(digits, [](char c) { return c >= '0' && c <= '9'; })) {
+            paren = true;
+            n = std::stoll(std::string(digits));
+            stem = std::string(name.substr(0, open));
+        }
+    }
+    if (!paren) {
+        std::size_t i = name.size();
+        while (i > 0 && name[i - 1] >= '0' && name[i - 1] <= '9') --i;
+        if (i < name.size() && name.size() - i < 10) {
+            width = name.size() - i;
+            n = std::stoll(std::string(name.substr(i)));
+            stem = std::string(name.substr(0, i));
+        } else {
+            paren = true; // no number yet: Unity's "Name (1)"
+            stem = std::string(name) + " ";
+        }
+    }
+    for (int guard = 0; guard < 100000; ++guard) {
+        ++n;
+        std::string digits = std::to_string(n);
+        if (digits.size() < width) digits.insert(0, width - digits.size(), '0');
+        std::string candidate = paren ? stem + "(" + digits + ")" : stem + digits;
+        if (!taken(candidate)) return candidate;
+    }
+    return std::string(name);
+}
+
 void Editor::duplicate_selected() {
     prune_selection();
     if (selection_.empty()) return;
@@ -825,6 +862,17 @@ void Editor::duplicate_selected() {
         if (copy.is_null()) continue;
         created.push_back(s.uuid(copy));
         if (Transform* t = repeat ? s.world().get<Transform>(copy) : nullptr) t->position = t->position + step;
+        // Numbered, unique among its siblings (ADR-1260): Crate_01 -> Crate_02, Lamp -> Lamp (1).
+        if (Name* nm = s.world().get<Name>(copy)) {
+            const Entity parent = s.parent(copy);
+            const std::vector<Entity> sibs = parent.is_null() ? s.roots() : s.children(parent);
+            nm->value = next_copy_name(nm->value, [&](std::string_view cand) {
+                return std::ranges::any_of(sibs, [&](Entity o) {
+                    const Name* on = s.world().get<Name>(o);
+                    return o != copy && on && on->value == cand;
+                });
+            });
+        }
     }
     s.update_transforms();
     dup_sources_ = selection_;

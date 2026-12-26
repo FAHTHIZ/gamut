@@ -417,6 +417,11 @@ struct NetPlaySettings {
     friend bool operator==(const NetPlaySettings&, const NetPlaySettings&) = default;
 };
 
+// The name Duplicate gives a copy (ADR-1260): a trailing number goes up keeping its width
+// ("Crate_01" -> "Crate_02"), "Lamp (1)" -> "Lamp (2)", other names get " (1)"; the first
+// candidate `taken` rejects is skipped.
+[[nodiscard]] std::string next_copy_name(std::string_view name, const std::function<bool(std::string_view)>& taken);
+
 enum class Primitive : std::uint8_t { Empty, Cube, Sphere, Plane, Cylinder, Camera, DirectionalLight, PointLight, SpotLight, Sprite, Decal, Light2D, FogVolume, AreaLight };
 
 // UI Editor (ADR-0193): elements the toolbar's Add menu creates, and anchor presets.

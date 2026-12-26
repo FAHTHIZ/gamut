@@ -12549,3 +12549,9 @@ All of them work in world space through each object's parent, and are also in th
 **Decision:** `Editor::measure_selection()` returns the union of the top-level selection's world bounds (meshes and sprites under each, ADR-1248's `subtree_world_bounds`) and, for exactly two objects, the pivot offset and distance. The status bar shows "W x H x D m" plus "N m apart" in edit mode. Past 256 selected objects it is not computed, so a huge selection costs nothing per frame.
 **Consequences:** The distance is between pivots, not closest surfaces; there is no drag-to-measure ruler. Objects without meshes measure as a point (size 0).
 
+### ADR-1260: Numbered names for duplicates
+**Status:** Accepted
+**Context:** Duplicate kept the exact name, so a row of copies showed as ten "Crate" rows in the Hierarchy and `find_by_name` in scripts found an arbitrary one. Unity names copies "Crate (1)", Unreal increments a trailing number, Blender appends ".001".
+**Decision:** `next_copy_name(name, taken)` increments a trailing number keeping its zero padding ("Crate_01" to "Crate_02", "Crate_09" to "Crate_10"), increments a Unity-style "(n)", and otherwise appends " (1)", skipping candidates a sibling already uses. Editor Duplicate (Ctrl+D, Alt-drag, menus) renames each copy root this way; children keep their names, which are unique within each copy.
+**Consequences:** Paste keeps the copied names. Names are unique among siblings, not scene-wide. Numbers of ten or more digits are treated as part of the name.
+

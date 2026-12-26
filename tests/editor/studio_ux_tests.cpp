@@ -7809,6 +7809,7 @@ TEST_CASE("studio: duplicating moved copies repeats the offset (ADR-1255)") {
     ed.select(post, false);
     ed.duplicate_selected();
     CHECK(x_of(0) == doctest::Approx(0.0f)); // a plain duplicate sits on the original
+    CHECK(s.world().get<scene::Name>(s.find(ed.selection()[0]))->value != s.world().get<scene::Name>(post)->value);
     s.world().get<scene::Transform>(s.find(ed.selection()[0]))->position.x = 2.0f; // the user moves it
     ed.duplicate_selected();
     CHECK(x_of(0) == doctest::Approx(4.0f));
@@ -7927,6 +7928,21 @@ TEST_CASE("studio: the status bar measures the selection's size and a pair's dis
     CHECK(m.size.x == doctest::Approx(4.5f)); // -0.5 .. 4
     CHECK(ed.selection_measure_label().find("5.00 m apart") != std::string::npos);
     h.frames(1); // drawn in the status bar
+}
+
+TEST_CASE("editor: duplicate names count up and stay unique among siblings (ADR-1260)") {
+    std::vector<std::string> names;
+    const auto taken = [&](std::string_view n) { return std::ranges::find(names, n) != names.end(); };
+    CHECK(editor::next_copy_name("Crate_01", taken) == "Crate_02");
+    CHECK(editor::next_copy_name("Crate_09", taken) == "Crate_10");
+    CHECK(editor::next_copy_name("Wall7", taken) == "Wall8");
+    CHECK(editor::next_copy_name("Lamp", taken) == "Lamp (1)");
+    CHECK(editor::next_copy_name("Lamp (1)", taken) == "Lamp (2)");
+    CHECK(editor::next_copy_name("", taken) == " (1)");
+    names = {"Crate_02", "Crate_03"};
+    CHECK(editor::next_copy_name("Crate_01", taken) == "Crate_04");
+    names = {"Lamp (1)"};
+    CHECK(editor::next_copy_name("Lamp", taken) == "Lamp (2)");
 }
 
 TEST_CASE("studio: each project remembers its own panels and docking (ADR-1211)") {
