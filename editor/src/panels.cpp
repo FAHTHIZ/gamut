@@ -1474,6 +1474,13 @@ void Editor::draw_status_bar() {
         }
         sep();
         ImGui::TextColored(tk::kTextMuted, "%zu entities", active_scene().size());
+        // Selection size, and the distance between two selected objects (ADR-1259).
+        if (!selection_.empty() && play_state_ == PlayState::Editing)
+            if (const std::string measure = selection_measure_label(); !measure.empty()) {
+                sep();
+                ImGui::TextColored(tk::kTextMuted, "%s", measure.c_str());
+                kit::tooltip("World size of the selection's bounds; with two objects selected, the distance between their pivots");
+            }
         // Imports, checks, bakes, exports, tests, and VCS jobs (ADR-1147).
         if (const std::vector<BackgroundTask> tasks = background_tasks(); !tasks.empty() || !finished_tasks_.empty()) {
             sep();

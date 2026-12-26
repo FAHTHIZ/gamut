@@ -7897,6 +7897,38 @@ TEST_CASE("studio: tag: in the Hierarchy search finds and selects tagged objects
     ed.set_hierarchy_filter("");
 }
 
+TEST_CASE("studio: the status bar measures the selection's size and a pair's distance (ADR-1259)") {
+    GAMUT_REQUIRE_GPU_OR_SKIP();
+    Studio h;
+    REQUIRE(h.init());
+    REQUIRE(h.ed->create_project(h.dir / "Measure", "Measure", "empty").ok());
+    h.frames(2);
+    auto& ed = *h.ed;
+    scene::Scene& s = ed.edit_scene();
+    const scene::Entity a = ed.create_entity(editor::Primitive::Cube);
+    const scene::Entity b = ed.create_entity(editor::Primitive::Cube);
+    s.world().get<scene::Transform>(a)->position = {0, 0, 0};
+    s.world().get<scene::Transform>(b)->position = {3, 4, 0};
+    s.world().get<scene::Transform>(b)->scale = {2, 2, 2};
+    s.update_transforms();
+    ed.clear_selection();
+    CHECK(ed.selection_measure_label().empty());
+    ed.select(b, false);
+    auto m = ed.measure_selection();
+    REQUIRE(m.measured);
+    CHECK(m.size.x == doctest::Approx(2.0f));
+    CHECK_FALSE(m.pair);
+    CHECK(ed.selection_measure_label() == "2.00 x 2.00 x 2.00 m");
+    ed.select(a, false);
+    ed.select(b, true);
+    m = ed.measure_selection();
+    REQUIRE(m.pair);
+    CHECK(m.distance == doctest::Approx(5.0f));
+    CHECK(m.size.x == doctest::Approx(4.5f)); // -0.5 .. 4
+    CHECK(ed.selection_measure_label().find("5.00 m apart") != std::string::npos);
+    h.frames(1); // drawn in the status bar
+}
+
 TEST_CASE("studio: each project remembers its own panels and docking (ADR-1211)") {
     GAMUT_REQUIRE_GPU_OR_SKIP();
     Studio h;

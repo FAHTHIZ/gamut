@@ -1764,6 +1764,21 @@ public:
     // gizmo move step (Snap settings), keeping rotation and scale; 2D scenes keep their depth.
     // One undo step; returns how many objects were handled (0 when the step is not positive).
     std::size_t snap_selected_to_grid();
+    // Selection measurements for the status bar (ADR-1259): the world bounds size of the
+    // top-level selection (meshes and sprites under it), and for exactly two objects the distance
+    // and offset between their pivots. Not computed past kMeasureMaxRoots objects (measured=false).
+    struct SelectionMeasure {
+        std::size_t objects{0};
+        bool measured{false};
+        math::Vec3 size{};
+        bool pair{false};
+        math::Vec3 delta{}; // second minus first pivot, world space
+        float distance{0};
+    };
+    static constexpr std::size_t kMeasureMaxRoots = 256;
+    [[nodiscard]] SelectionMeasure measure_selection();
+    // "1.00 x 2.00 x 1.00 m" plus "4.50 m apart" for a pair; empty without a selection.
+    [[nodiscard]] std::string selection_measure_label();
     std::size_t select_all();
     // Entity clipboard (ADR-1247): Ctrl+C / Ctrl+X / Ctrl+V. Copy puts the top-level selected
     // subtrees (with world placement) on the system clipboard as "gamut.entities" JSON and in

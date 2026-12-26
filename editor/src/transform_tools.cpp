@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <format>
+#include <string>
 #include <vector>
 
 namespace gamut::editor {
@@ -179,6 +181,36 @@ std::size_t Editor::distribute_selected(int axis) {
     }, undo_, play_state_ == PlayState::Editing);
     update_title();
     return n;
+}
+
+Editor::SelectionMeasure Editor::measure_selection() {
+    SelectionMeasure m;
+    const std::vector<Entity> roots = selected_roots();
+    m.objects = roots.size();
+    if (roots.empty() || roots.size() > kMeasureMaxRoots) return m;
+    Scene& s = active_scene();
+    math::Aabb all{{FLT_MAX, FLT_MAX, FLT_MAX}, {-FLT_MAX, -FLT_MAX, -FLT_MAX}};
+    for (const Entity r : roots) {
+        const math::Aabb b = subtree_world_bounds(r);
+        all.min = math::min(all.min, b.min);
+        all.max = math::max(all.max, b.max);
+    }
+    m.measured = true;
+    m.size = all.max - all.min;
+    if (roots.size() == 2) {
+        m.pair = true;
+        m.delta = s.world_matrix(roots[1]).transform_point({}) - s.world_matrix(roots[0]).transform_point({});
+        m.distance = math::length(m.delta);
+    }
+    return m;
+}
+
+std::string Editor::selection_measure_label() {
+    const SelectionMeasure m = measure_selection();
+    if (!m.measured) return {};
+    std::string out = std::format("{:.2f} x {:.2f} x {:.2f} m", m.size.x, m.size.y, m.size.z);
+    if (m.pair) out += std::format(", {:.2f} m apart", m.distance);
+    return out;
 }
 
 std::size_t Editor::snap_selected_to_grid() {

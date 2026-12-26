@@ -9,6 +9,7 @@ Platform and hardware limits are in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMIT
 
 ## [Unreleased]
 
+- Studio: the status bar shows the selection's world size (W x H x D m) and, with two objects selected, the distance between their pivots (ADR-1259).
 - Studio: `tag:` terms in the Hierarchy search match authored tags in any case and hierarchically (`tag:Status` finds `Status.Burning`; `tag:` alone finds anything tagged); with Select N this selects by tag (ADR-1258).
 - Studio: the Assets grid and list build only the tiles and rows in view, so thumbnails and import-status checks are requested for what is on screen (a 600-asset test builds under 300 items a frame) (ADR-1257).
 - Studio: the Hierarchy builds only the rows in view; rows scrolled away reserve their measured height and keep their open state, so scenes with thousands of objects stay responsive (a 2000-object test builds under 200 rows a frame) (ADR-1256).

@@ -12543,3 +12543,9 @@ All of them work in world space through each object's parent, and are also in th
 **Decision:** A `tag:` search term matches an object whose authored tags include one that `gameplay::tag_matches` the query after lower-casing both, so `tag:status` finds `Status.Burning` but not `StatusBar`. `tag:` alone matches anything with tags. Terms combine with names and `t:` as before, and Select N / Ctrl+A select the result (ADR-1251).
 **Consequences:** Tags granted at run time by active effects are not searched; the search shows the authored scene. Matching ignores case although game code compares tags exactly.
 
+### ADR-1259: Selection size and distance in the status bar
+**Status:** Accepted
+**Context:** Checking that a doorway fits the character or that two jump platforms are within reach meant reading positions off the Inspector and doing arithmetic. Blender shows dimensions in the N panel, Unreal has a measure tool in orthographic views, and SketchUp shows distances while moving.
+**Decision:** `Editor::measure_selection()` returns the union of the top-level selection's world bounds (meshes and sprites under each, ADR-1248's `subtree_world_bounds`) and, for exactly two objects, the pivot offset and distance. The status bar shows "W x H x D m" plus "N m apart" in edit mode. Past 256 selected objects it is not computed, so a huge selection costs nothing per frame.
+**Consequences:** The distance is between pivots, not closest surfaces; there is no drag-to-measure ruler. Objects without meshes measure as a point (size 0).
+
