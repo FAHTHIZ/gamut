@@ -8036,6 +8036,31 @@ TEST_CASE("studio: Ctrl+L locks and unlocks the selection in Studio (ADR-1263)")
     CHECK(ed.shortcuts().label(editor::ShortcutAction::ToggleLockSelected) == "Ctrl+L");
 }
 
+TEST_CASE("studio: pasted copies get a unique name next to their siblings (ADR-1264)") {
+    GAMUT_REQUIRE_GPU_OR_SKIP();
+    Studio h;
+    REQUIRE(h.init());
+    REQUIRE(h.ed->create_project(h.dir / "PasteName", "PasteName", "empty").ok());
+    h.frames(2);
+    auto& ed = *h.ed;
+    scene::Scene& s = ed.edit_scene();
+    const scene::Entity a = ed.create_entity(editor::Primitive::Cube);
+    s.world().get<scene::Name>(a)->value = "Crate_01";
+    ed.select(a);
+    const std::string clip = ed.copy_selected_text();
+    REQUIRE(ed.paste_entities(clip) == 1);
+    const scene::Entity p1 = s.find(ed.selection().front());
+    CHECK(s.world().get<scene::Name>(p1)->value == "Crate_02");
+    REQUIRE(ed.paste_entities(clip) == 1);
+    CHECK(s.world().get<scene::Name>(s.find(ed.selection().front()))->value == "Crate_03");
+    s.world().get<scene::Name>(a)->value = "Unique";
+    ed.select(a);
+    const std::string clip2 = ed.copy_selected_text();
+    s.destroy(a);
+    REQUIRE(ed.paste_entities(clip2) == 1);
+    CHECK(s.world().get<scene::Name>(s.find(ed.selection().front()))->value == "Unique"); // no clash: kept
+}
+
 TEST_CASE("studio: each project remembers its own panels and docking (ADR-1211)") {
     GAMUT_REQUIRE_GPU_OR_SKIP();
     Studio h;

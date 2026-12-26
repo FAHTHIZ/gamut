@@ -12581,3 +12581,13 @@ All of them work in world space through each object's parent, and are also in th
 
 **Consequences:** Large background objects can be locked in one key press and stay selectable from the Hierarchy. The editor presets (Blender, Unity, Unreal, Godot) do not map this command.
 
+### ADR-1264: Pasted copies get unique names
+
+**Status:** Accepted
+
+**Context:** Duplicate numbers its copies (ADR-1260), but Ctrl+V (ADR-1247) pasted copies under the original's name. Pasting three times left four objects called "Crate_01" in the Hierarchy, which makes them hard to tell apart and to reference from scripts.
+
+**Decision:** `paste_entities` checks each pasted root's name against its new siblings. When a sibling already has the name, it is renamed with `next_copy_name`, as Duplicate does: Crate_01 becomes Crate_02, and Lamp becomes Lamp (1). A name no sibling uses is kept, so pasting into another scene or parent keeps the original name. Children keep their names, since they are unique within the pasted subtree already.
+
+**Consequences:** Copy-paste and Duplicate now name copies the same way. Pasted objects still keep their world placement and are not offset.
+

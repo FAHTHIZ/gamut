@@ -168,6 +168,17 @@ std::size_t Editor::paste_entities(std::string_view text) {
                                    : math::Quat{};
         const math::Mat4 world = math::Mat4::trs(vec(root["position"], {}), rot, vec(root["scale"], {1, 1, 1}));
         if (Transform* t = s.world().get<Transform>(r)) math::decompose(parent_inv * world, t->position, t->rotation, t->scale);
+        // A name a sibling already has is numbered like Duplicate's (ADR-1264); unique ones are kept.
+        if (scene::Name* nm = s.world().get<scene::Name>(r)) {
+            const std::vector<Entity> sibs = parent.is_null() ? s.roots() : s.children(parent);
+            const auto taken = [&](std::string_view cand) {
+                return std::ranges::any_of(sibs, [&](Entity o) {
+                    const scene::Name* on = s.world().get<scene::Name>(o);
+                    return o != r && on && on->value == cand;
+                });
+            };
+            if (taken(nm->value)) nm->value = next_copy_name(nm->value, taken);
+        }
         created.push_back(rid);
     }
     s.update_transforms();
