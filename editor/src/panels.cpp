@@ -2145,7 +2145,7 @@ void Editor::draw_hierarchy() {
     }
     ImGui::SameLine();
     kit::search_input("hierarchy_search", "Search objects", hierarchy_filter_);
-    kit::tooltip("Search by name; t:Light, t:Script or t:RigidBody finds objects with that component. Combine terms: t:light lamp");
+    kit::tooltip("Search by name; t:Light, t:Script or t:RigidBody finds objects with that component, tag:Enemy by tag. Combine terms: t:light lamp");
 
     // Reveal the selection: when it changes (e.g. a click in the viewport), open every parent
     // and scroll it into view.

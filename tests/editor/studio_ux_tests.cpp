@@ -7865,6 +7865,38 @@ TEST_CASE("studio: the Assets panel builds only the tiles and rows in view (ADR-
     CHECK(h.ed->asset_items_drawn() < 300);
 }
 
+TEST_CASE("studio: tag: in the Hierarchy search finds and selects tagged objects (ADR-1258)") {
+    GAMUT_REQUIRE_GPU_OR_SKIP();
+    Studio h;
+    REQUIRE(h.init());
+    REQUIRE(h.ed->create_project(h.dir / "TagSearch", "TagSearch", "empty").ok());
+    h.frames(2);
+    auto& ed = *h.ed;
+    scene::Scene& s = ed.edit_scene();
+    const scene::Entity orc = ed.create_entity(editor::Primitive::Cube);
+    const scene::Entity imp = ed.create_entity(editor::Primitive::Cube);
+    const scene::Entity box = ed.create_entity(editor::Primitive::Cube);
+    s.world().get<scene::Name>(orc)->value = "Orc";
+    s.world().get<scene::Name>(imp)->value = "Imp";
+    s.world().add<gameplay::TagsComponent>(orc, gameplay::TagsComponent{"Enemy Status.Burning"});
+    s.world().add<gameplay::TagsComponent>(imp, gameplay::TagsComponent{"enemy"});
+    s.world().add<gameplay::TagsComponent>(box, gameplay::TagsComponent{"EnemySpawner"});
+    ed.set_hierarchy_filter("tag:Enemy");
+    CHECK(ed.select_hierarchy_matches() == 2); // case-insensitive; EnemySpawner is another tag
+    CHECK(ed.is_selected(orc));
+    CHECK(ed.is_selected(imp));
+    CHECK_FALSE(ed.is_selected(box));
+    ed.set_hierarchy_filter("tag:status"); // hierarchical: Status.Burning
+    CHECK(ed.select_hierarchy_matches() == 1);
+    CHECK(ed.is_selected(orc));
+    ed.set_hierarchy_filter("tag:enemy imp"); // combined with a name
+    CHECK(ed.select_hierarchy_matches() == 1);
+    CHECK(ed.is_selected(imp));
+    ed.set_hierarchy_filter("tag:");
+    CHECK(ed.select_hierarchy_matches() == 3); // anything tagged
+    ed.set_hierarchy_filter("");
+}
+
 TEST_CASE("studio: each project remembers its own panels and docking (ADR-1211)") {
     GAMUT_REQUIRE_GPU_OR_SKIP();
     Studio h;

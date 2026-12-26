@@ -12537,3 +12537,9 @@ All of them work in world space through each object's parent, and are also in th
 **Decision:** The list view runs its table rows through `ImGuiListClipper`; the grid view clips whole rows of tiles (`ceil(count / columns)` rows). `asset_items_drawn()` reports how many items the last frame built.
 **Consequences:** Thumbnails are now requested in scroll order as the user browses. A context menu opened on an item that is then scrolled away closes. The test checks under 300 built items for 600 assets; no frame-time figure is claimed.
 
+### ADR-1258: tag: terms in the Hierarchy search
+**Status:** Accepted
+**Context:** Gameplay tags (`TagsComponent`, hierarchical with dots) drive queries in game code, but Studio could only find objects by name or component, so "select every enemy" was not possible. Unity filters by tag and Unreal's outliner searches actor tags.
+**Decision:** A `tag:` search term matches an object whose authored tags include one that `gameplay::tag_matches` the query after lower-casing both, so `tag:status` finds `Status.Burning` but not `StatusBar`. `tag:` alone matches anything with tags. Terms combine with names and `t:` as before, and Select N / Ctrl+A select the result (ADR-1251).
+**Consequences:** Tags granted at run time by active effects are not searched; the search shows the authored scene. Matching ignores case although game code compares tags exactly.
+

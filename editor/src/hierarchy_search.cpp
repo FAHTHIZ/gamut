@@ -2,6 +2,7 @@
 // Hierarchy search terms: words match the entity's name; "t:Light" (or "type:")
 // matches entities that have a component whose name contains "Light". All terms must match,
 // in any order and ignoring case: "t:light t:script door" finds scripted lights named *door*.
+// "tag:Enemy" matches authored tags (ADR-1258), hierarchically: tag:Status finds Status.Burning.
 #include "gamut/editor/editor.hpp"
 #include "widgets.hpp"
 
@@ -33,6 +34,13 @@ std::size_t type_prefix(std::string_view term) {
         if (same) return p.size();
     }
     return 0;
+}
+
+// "tag:" in any case (ADR-1258); returns the length of the prefix, 0 when there is none.
+std::size_t tag_prefix(std::string_view term) {
+    if (term.size() < 4) return 0;
+    const auto lower = [](char c) { return static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c); };
+    return lower(term[0]) == 't' && lower(term[1]) == 'a' && lower(term[2]) == 'g' && term[3] == ':' ? 4 : 0;
 }
 
 } // namespace
@@ -70,7 +78,7 @@ bool Editor::hierarchy_entity_matches(Entity e) const {
     // A filter without a type term keeps the old whole-phrase name match ("Main Camera").
     bool typed = false;
     for (std::size_t k = 0; k < q.size() && !typed; ++k)
-        typed = (k == 0 || q[k - 1] == ' ') && type_prefix(q.substr(k)) > 0;
+        typed = (k == 0 || q[k - 1] == ' ') && (type_prefix(q.substr(k)) > 0 || tag_prefix(q.substr(k)) > 0);
     if (!typed) return kit::contains_icase(name, q);
     std::size_t i = 0;
     while (i < q.size()) {
@@ -80,7 +88,21 @@ bool Editor::hierarchy_entity_matches(Entity e) const {
         const std::string_view term = q.substr(i, j - i);
         i = j;
         if (term.empty()) continue;
-        if (const std::size_t p = type_prefix(term); p > 0) {
+        if (const std::size_t tp = tag_prefix(term); tp > 0) {
+            // Authored tags, hierarchical: tag:Status finds Status.Burning (gameplay::tag_matches).
+            const auto* tags = s.world().get<gameplay::TagsComponent>(e);
+            const auto low = [](std::string_view v) {
+                std::string o(v);
+                for (char& c : o) c = static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+                return o;
+            };
+            const std::string want = low(term.substr(tp)); // case does not matter, as for names
+            bool hit = false;
+            if (tags)
+                for (const std::string& t : gameplay::split_tags(tags->tags)) hit = hit || gameplay::tag_matches(low(t), want);
+            if (!hit && !want.empty()) return false;
+            if (want.empty() && !tags) return false; // "tag:" alone: anything tagged
+        } else if (const std::size_t p = type_prefix(term); p > 0) {
             if (!entity_has_component_like(e, term.substr(p))) return false;
         } else if (!kit::contains_icase(name, term)) {
             return false;
